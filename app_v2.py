@@ -25,14 +25,14 @@ def read_step3():
 
 page = st.sidebar.radio('Explore', ['Model comparison', 'Historical forecast explorer', 'Pricing & calendar analysis', 'Upload & forecast'])
 if page == 'Model comparison':
-    st.subheader('Step 2 — Model comparison')
+    st.subheader('Model comparison')
     _, scores = read_step2()
     st.dataframe(scores, use_container_width=True, hide_index=True)
     if {'model','WAPE_%','period'}.issubset(scores.columns):
         st.plotly_chart(px.bar(scores, x='model', y='WAPE_%', color='period', barmode='group', title='WAPE by model and period'), use_container_width=True)
     st.info('These are historical evaluation results, not live 2026 forecasts.')
 elif page == 'Historical forecast explorer':
-    st.subheader('Step 2 — Actual vs forecast')
+    st.subheader('Actual vs forecast')
     pred, _ = read_step2()
     c1,c2,c3,c4 = st.columns(4)
     with c1: period = st.selectbox('Period', sorted(pred.period.unique()))
@@ -47,7 +47,7 @@ elif page == 'Historical forecast explorer':
         st.metric('Selected series WAPE',f'{wape:.2f}%')
     st.download_button('Download selected predictions',subset.to_csv(index=False),'historical_predictions.csv','text/csv')
 elif page == 'Pricing & calendar analysis':
-    st.subheader('Step 3 — Feature ablation')
+    st.subheader('Feature ablation')
     ablation, backtest = read_step3()
     st.dataframe(ablation,use_container_width=True,hide_index=True)
     st.subheader('Historical robustness summary')
