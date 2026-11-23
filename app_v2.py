@@ -22,7 +22,7 @@ html, body, [class*="css"], [data-testid="stAppViewContainer"], [data-testid="st
 [data-testid="stSidebar"] { background-color: #FFFFFF; border-right: 1px solid #E5EAF0; }
 .block-container { max-width: 1380px; padding-top: 2rem; padding-bottom: 3rem; }
 h1, h2, h3 { color: #183153 !important; font-weight: 750 !important; letter-spacing: -0.025em; }
-h1 { font-size: 2.15rem !important; }
+h1 { font-size: 2.15rem !important; line-height: 1.3 !important; }
 h2, h3 { margin-top: 1.2rem !important; }
 [data-testid="stMetric"] {
   background: #FFFFFF; border: 1px solid #E4EAF1;
@@ -40,8 +40,25 @@ h2, h3 { margin-top: 1.2rem !important; }
 }
 .stButton > button, .stDownloadButton > button { border-radius: 8px; font-weight: 600; }
 [data-testid="stSidebar"] [role="radiogroup"] label { padding: 6px 0; }
-.dashboard-kicker { color: #148F89; font-size: 0.75rem; font-weight: 800; letter-spacing: .13em; margin-bottom: 8px; }
-.dashboard-subtitle { color: #65768B; font-size: 0.98rem; margin-top: -5px; margin-bottom: 22px; }
+/* Reserve enough vertical space so the small header cannot be clipped. */
+.dashboard-kicker {
+  display: block;
+  color: #148F89;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.8;
+  padding: 10px 0 6px;
+  margin: 0 0 12px;
+  height: auto;
+  overflow: visible;
+}
+/* Streamlit may wrap HTML in a text container with its own clipping rules. */
+[data-testid="stMarkdownContainer"]:has(.dashboard-kicker) {
+  overflow: visible !important;
+  line-height: normal;
+}
+.dashboard-subtitle { color: #65768B; font-size: 0.98rem; line-height: 1.6; margin-top: 0; margin-bottom: 22px; }
 .section-note { color: #65768B; font-size: .9rem; margin-bottom: 12px; }
 </style>
 ''', unsafe_allow_html=True)
