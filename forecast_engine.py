@@ -84,3 +84,31 @@ def forecast_next_28(source: pd.DataFrame):
     output['forecast_units'] = np.clip(model.predict(future[FEATURES]), 0, None)
     output['forecast_cutoff'] = cutoff.date().isoformat()
     return output.reset_index(drop=True), {'cutoff': cutoff.date().isoformat(), 'training_rows': len(train), 'series': len(output)//HORIZON, 'feature_set':'sales_only', 'horizon_days': HORIZON}
+
+
+def validate_recent_28(source: pd.DataFrame):
+    """Out-of-sample holdout of the most recent 28 actual days, without leakage."""
+    history = validate_sales(source)
+    last_date = history['date'].max()
+    cutoff = last_date - pd.Timedelta(days=HORIZON)
+    earlier = history.loc[history['date'] <= cutoff].copy()
+    if earlier['date'].nunique() < 500:
+        raise ValueError('Model validation requires at least 528 consecutive days of history (500 for training plus 28 held out).')
+    predictions, info = forecast_next_28(earlier)
+    actual = history.loc[history['date'] > cutoff, ['date','store_id','cat_id','units_sold']].copy()
+    merged = predictions.merge(actual, on=['date','store_id','cat_id'], how='inner', validate='one_to_one')
+    if len(merged) != len(predictions):
+        raise ValueError('Holdout predictions and actual sales do not match.')
+    merged = merged.rename(columns={'units_sold':'actual_units'})
+    error = merged['forecast_units'] - merged['actual_units']
+    actual_total = merged['actual_units'].abs().sum()
+    metrics = {
+        'wape_pct': float(100 * error.abs().sum() / actual_total) if actual_total > 0 else None,
+        'mae': float(error.abs().mean()),
+        'forecast_bias_units': float(error.mean()),
+        'cutoff': cutoff.date().isoformat(),
+        'holdout_start': (cutoff + pd.Timedelta(days=1)).date().isoformat(),
+        'holdout_end': last_date.date().isoformat(),
+        'holdout_rows': len(merged),
+    }
+    return merged.reset_index(drop=True), metrics
