@@ -87,9 +87,13 @@ st.markdown('<div class="dashboard-subtitle">Historical M5 evaluation and a reus
 
 @st.cache_data
 def read_step2():
-    with zipfile.ZipFile('data/walmart_member2_results.zip') as z:
-        pred = pd.read_csv(z.open('05_Forecasts/member2_predictions.csv'), parse_dates=['date'])
-        scores = pd.read_csv(z.open('05_Forecasts/member2_preliminary_scores.csv'))
+    # Final evaluation: use the same five-model dataset as Business Insights.
+    path = Path(__file__).resolve().parent / 'data' / 'member4_results.zip'
+    with zipfile.ZipFile(path) as z:
+        pred = pd.read_csv(z.open('backtest_predictions.csv'), parse_dates=['date'])
+        scores = pd.read_csv(z.open('overall.csv'))
+    pred = pred.loc[pred['period'].isin(['validation', 'test'])].copy()
+    scores = scores[['model', 'period', 'MAE', 'RMSE', 'WAPE_pct', 'Bias_pct']].rename(columns={'WAPE_pct': 'WAPE_%', 'Bias_pct': 'Bias_%'})
     return pred, scores
 
 @st.cache_data
@@ -107,7 +111,7 @@ if page == 'Model comparison':
     st.subheader('Model Comparison')
     st.markdown('<div class="section-note">Compare forecasting performance across models and evaluation periods.</div>', unsafe_allow_html=True)
     _, scores = read_step2()
-    st.dataframe(scores, use_container_width=True, hide_index=True)
+    st.dataframe(scores.round(2), use_container_width=True, hide_index=True)
     if {'model','WAPE_%','period'}.issubset(scores.columns):
         fig = px.bar(scores, x='model', y='WAPE_%', color='period', barmode='group',
                      title='WAPE by Model and Period', color_discrete_sequence=PALETTE,
